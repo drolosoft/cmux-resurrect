@@ -4,10 +4,12 @@ package live
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -27,6 +29,14 @@ func cmuxPath() string {
 func cmuxRun(t *testing.T, args ...string) (string, error) {
 	t.Helper()
 	out, err := exec.Command(cmuxPath(), args...).Output()
+
+	// Output keeps what cmux wrote to stderr inside the exit error. Without
+	// it a failed call only says "exit status 1", and that is all a send
+	// that failed now and then left to go on.
+	var exitError *exec.ExitError
+	if errors.As(err, &exitError) && len(exitError.Stderr) > 0 {
+		err = fmt.Errorf("%w: %s", err, strings.TrimSpace(string(exitError.Stderr)))
+	}
 	return string(out), err
 }
 

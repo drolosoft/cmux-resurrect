@@ -70,7 +70,7 @@ test-integration:
 audit: lint test audit-live
 
 audit-live:
-	go test -tags live -v -count=1 -timeout 30m ./test/live
+	go test -tags live -v -count=1 -timeout 45m ./test/live
 
 audit-cmux:
 	go test -tags live -v -count=1 -timeout 20m -run 'TestCmux' ./test/live

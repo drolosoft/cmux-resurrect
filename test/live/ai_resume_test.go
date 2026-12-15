@@ -460,8 +460,14 @@ func openCodeStartLine(dir, marker string) string {
 func waitOpenCodeAnswer(t *testing.T, dir, marker string) string {
 	t.Helper()
 
+	// OpenCode gives its provider 5 minutes to start answering and then asks
+	// again. A local model can use up the first try on OpenCode's long
+	// system prompt; the second one finds that prompt in the model's cache
+	// and answers in about a minute. The wait has to fit both.
+	const firstAnswerTimeout = 12 * time.Minute
+
 	var sessionID string
-	waitFor(6*time.Minute, 3*time.Second, func() bool {
+	waitFor(firstAnswerTimeout, 3*time.Second, func() bool {
 		sessionID = openCodeSessionAnswered(t, dir, marker)
 		return sessionID != ""
 	})
