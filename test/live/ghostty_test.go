@@ -55,12 +55,53 @@ func terminalsInTab(t *testing.T, tab int) int {
 	return n
 }
 
+// zshPids returns the zsh processes that run inside Ghostty: the ones with
+// the Ghostty app among their ancestors. Every zsh on the machine used to
+// count, so these tests failed whenever another program (an editor, an agent
+// session) started a shell of its own while they ran.
 func zshPids(t *testing.T) map[string]bool {
+	parents := map[string]string{}
+	commands := map[string]string{}
+	for _, line := range strings.Split(sh(t, `ps -axo pid=,ppid=,comm=`), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 3 {
+			continue
+		}
+
+		// comm is a path and an app bundle can have spaces in its name, so
+		// the command is everything after the two numbers.
+		parents[fields[0]] = fields[1]
+		commands[fields[0]] = strings.Join(fields[2:], " ")
+	}
+
 	pids := map[string]bool{}
-	for _, pid := range strings.Fields(sh(t, `ps -axo pid,comm | awk '$2~/zsh$/{print $1}'`)) {
-		pids[pid] = true
+	for pid, command := range commands {
+		if strings.HasSuffix(command, "zsh") && descendsFromGhostty(pid, parents, commands) {
+			pids[pid] = true
+		}
 	}
 	return pids
+}
+
+// descendsFromGhostty walks up the parents of a process and reports whether
+// one of them is the Ghostty app. parents and commands are keyed by pid.
+func descendsFromGhostty(pid string, parents, commands map[string]string) bool {
+	// Ghostty starts a shell through login, two levels up. The limit only
+	// keeps a process table read halfway from sending the walk in circles.
+	const maxDepth = 32
+
+	for depth := 0; depth < maxDepth; depth++ {
+		parent, known := parents[pid]
+		if !known {
+			return false
+		}
+
+		if strings.HasSuffix(commands[parent], "/MacOS/ghostty") {
+			return true
+		}
+		pid = parent
+	}
+	return false
 }
 
 func lsofCWD(t *testing.T, pid string) string {
