@@ -18,6 +18,14 @@ var (
 	// better than sending blind.
 	SurfaceReadyTimeout = 30 * time.Second
 
+	// SurfaceTTYGrace is how long a surface that cmux has already drawn may go
+	// without reporting its tty before it counts as ready anyway. The tty
+	// follows the draw by about a second (1.0 to 1.2s measured on cmux 0.65.2),
+	// but some setups never report it for a plain shell, and every surface
+	// then waited the whole SurfaceReadyTimeout (GitHub #13). Five seconds
+	// leaves a slow machine room and still ends that wait early.
+	SurfaceTTYGrace = 5 * time.Second
+
 	// ShellReadyPoll is the interval between readiness checks (phase 1: CWD detection).
 	ShellReadyPoll = 150 * time.Millisecond
 
@@ -36,6 +44,40 @@ var (
 	// StableMaxWait is the maximum time to spend in the stability phase.
 	StableMaxWait = 3 * time.Second
 )
+
+// ttyGrace follows one surface across polls and ends the wait for its tty
+// after SurfaceTTYGrace. The zero value is ready to use.
+type ttyGrace struct {
+	// pendingSince is when the surface was first seen drawn without its tty.
+	// It is zero while the surface is not in that state.
+	pendingSince time.Time
+}
+
+// ready reports whether the surface can be typed into at the given moment:
+// either the backend says so, or the surface has been drawn for
+// SurfaceTTYGrace and the tty it was waiting for never came. A nil state (the
+// surface is not listed yet) is not ready and leaves the count as it was.
+func (g *ttyGrace) ready(state *client.SurfaceState, now time.Time) bool {
+	if state == nil {
+		return false
+	}
+
+	if state.Ready {
+		return true
+	}
+
+	// Not drawn yet: there is no shell to type into, so no grace period runs.
+	if !state.TTYPending {
+		g.pendingSince = time.Time{}
+		return false
+	}
+
+	if g.pendingSince.IsZero() {
+		g.pendingSince = now
+	}
+
+	return now.Sub(g.pendingSince) >= SurfaceTTYGrace
+}
 
 // waitForShellReady polls the backend until the shell in the target pane
 // has initialized and stabilized.
@@ -56,8 +98,12 @@ func waitForShellReady(c client.Backend, workspaceRef, surfaceRef string) error 
 	// (cmux via debug.terminals), gate on that instead.
 	if ss, ok := c.(client.SurfaceStater); ok && surfaceRef != "" {
 		deadline = time.Now().Add(SurfaceReadyTimeout)
+
+		// A drawn surface gets a short grace period to report its tty, so a
+		// cmux that never reports it does not cost the whole timeout.
+		var grace ttyGrace
 		for time.Now().Before(deadline) {
-			if st, err := ss.SurfaceState(workspaceRef, surfaceRef); err == nil && st != nil && st.Ready {
+			if st, err := ss.SurfaceState(workspaceRef, surfaceRef); err == nil && grace.ready(st, time.Now()) {
 				return nil
 			}
 			time.Sleep(ShellReadyPoll)

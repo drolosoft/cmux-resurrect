@@ -323,3 +323,103 @@ func TestRestore_FirstPaneWaitsForItsOwnShell(t *testing.T) {
 		t.Errorf("readiness asked about %v, want the first surface", backend.asked)
 	}
 }
+
+// ttylessMock is a surface that cmux has drawn but never reports a tty for,
+// while other terminals have theirs (GitHub #13). Its shell is running, so a
+// send lands. A surface with a zero drawnAt is drawn from the start.
+type ttylessMock struct {
+	readinessMockClient
+	mu      sync.Mutex
+	drawnAt time.Time
+	cwd     string
+	wantCWD string
+	sends   []time.Time
+}
+
+func (m *ttylessMock) SurfaceState(_, ref string) (*client.SurfaceState, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	drawn := !time.Now().Before(m.drawnAt)
+	return &client.SurfaceState{Ref: ref, CWD: m.cwd, Ready: false, TTYPending: drawn}, nil
+}
+
+func (m *ttylessMock) Send(_, _, _ string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.sends = append(m.sends, time.Now())
+	m.cwd = m.wantCWD
+	return nil
+}
+
+func TestWaitForShellReady_StopsWaitingForATTYThatNeverComes(t *testing.T) {
+	// GitHub #13: with one tty-reporting terminal anywhere in cmux, a new
+	// surface whose tty never arrived waited the whole SurfaceReadyTimeout
+	// (30s each). A drawn surface only gets SurfaceTTYGrace to show its tty.
+	originalSurface, originalGrace := SurfaceReadyTimeout, SurfaceTTYGrace
+	SurfaceReadyTimeout, SurfaceTTYGrace = 3*time.Second, 300*time.Millisecond
+	defer func() { SurfaceReadyTimeout, SurfaceTTYGrace = originalSurface, originalGrace }()
+
+	surface := &ttylessMock{}
+	started := time.Now()
+	if err := waitForShellReady(surface, "workspace:1", "surface:1"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	elapsed := time.Since(started)
+	if elapsed < 250*time.Millisecond {
+		t.Errorf("returned after %v, before the tty had its grace period", elapsed)
+	}
+	if elapsed > 1500*time.Millisecond {
+		t.Errorf("returned after %v, the wait for a tty that never comes must end at the grace period", elapsed)
+	}
+}
+
+func TestWaitForShellReady_TTYGraceStartsWhenTheSurfaceIsDrawn(t *testing.T) {
+	// The grace period is for a shell that exists. Before cmux draws the
+	// surface there is no shell, and typing then loses the text, so that
+	// time must not count towards the grace period.
+	originalSurface, originalGrace := SurfaceReadyTimeout, SurfaceTTYGrace
+	SurfaceReadyTimeout, SurfaceTTYGrace = 3*time.Second, 300*time.Millisecond
+	defer func() { SurfaceReadyTimeout, SurfaceTTYGrace = originalSurface, originalGrace }()
+
+	surface := &ttylessMock{drawnAt: time.Now().Add(500 * time.Millisecond)}
+	started := time.Now()
+	if err := waitForShellReady(surface, "workspace:1", "surface:1"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if elapsed := time.Since(started); elapsed < 750*time.Millisecond {
+		t.Errorf("returned after %v, the grace period must start at the draw (500ms) and last 300ms", elapsed)
+	}
+}
+
+func TestVerifyCWD_RetriesTheCdWhenTheTTYNeverComes(t *testing.T) {
+	// Same setup as above, seen from verifyCWD: it only re-sends a lost cd
+	// into a ready shell, so a surface that never looked ready kept the
+	// wrong directory until the hard deadline.
+	originalVerify, originalSurface := CWDVerifyTimeout, SurfaceReadyTimeout
+	originalResend, originalGrace := CWDResendGrace, SurfaceTTYGrace
+	CWDVerifyTimeout, SurfaceReadyTimeout = 500*time.Millisecond, 3*time.Second
+	CWDResendGrace, SurfaceTTYGrace = 100*time.Millisecond, 300*time.Millisecond
+	defer func() {
+		CWDVerifyTimeout, SurfaceReadyTimeout = originalVerify, originalSurface
+		CWDResendGrace, SurfaceTTYGrace = originalResend, originalGrace
+	}()
+
+	surface := &ttylessMock{wantCWD: "/tmp/target"}
+	restorer := &Restorer{Client: surface}
+	started := time.Now()
+	restorer.verifyCWD("workspace:1", "surface:1", "/tmp/target")
+
+	surface.mu.Lock()
+	defer surface.mu.Unlock()
+
+	if surface.cwd != "/tmp/target" {
+		t.Fatalf("cd never landed: cwd = %q after %v", surface.cwd, time.Since(started))
+	}
+	if first := surface.sends[0].Sub(started); first < 250*time.Millisecond {
+		t.Errorf("cd re-sent after %v, before the tty had its grace period", first)
+	}
+}

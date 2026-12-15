@@ -149,6 +149,12 @@ type SurfaceState struct {
 	Ref   string // surface ref, e.g. "surface:9"
 	CWD   string // live working directory of the surface's shell
 	Ready bool   // true once the surface's shell is interactive
+
+	// TTYPending is true when cmux has drawn the surface and reports ttys for
+	// other terminals, but not for this one yet. Ready stays false meanwhile.
+	// On most machines the tty comes about a second later, on some it never
+	// does (GitHub #13), so the caller decides how long it is worth waiting.
+	TTYPending bool
 }
 
 // LayoutWorkspaceCreator is optionally implemented by backends that can

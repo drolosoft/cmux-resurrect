@@ -298,6 +298,11 @@ func (c *CLIClient) SurfaceState(_ /* workspaceRef */, surfaceRef string) (*Surf
 // carries a tty, a surface without one is still spawning and not ready.
 // cmux ≤0.63 never reports ttys and its ready flag already meant
 // shell-input-ready, so the flag alone stays sufficient there.
+//
+// A drawn surface that is only missing its tty comes back with TTYPending
+// set. Some setups never report a tty for a plain shell (GitHub #13), and
+// one reading cannot tell late from never, so the caller puts a limit on
+// that wait.
 func parseSurfaceState(jsonOut, surfaceRef string) (*SurfaceState, error) {
 	var resp struct {
 		Terminals []struct {
@@ -319,11 +324,18 @@ func parseSurfaceState(jsonOut, surfaceRef string) (*SurfaceState, error) {
 	}
 	for _, t := range resp.Terminals {
 		if t.SurfaceRef == surfaceRef {
-			ready := t.Ready
-			if ttysReported && (t.TTY == nil || *t.TTY == "") {
-				ready = false
-			}
-			return &SurfaceState{Ref: t.SurfaceRef, CWD: t.CWD, Ready: ready}, nil
+			hasTTY := t.TTY != nil && *t.TTY != ""
+
+			// Only a drawn surface can be missing its tty: before the draw
+			// there is no shell at all, and that is plain "not ready".
+			ttyPending := t.Ready && ttysReported && !hasTTY
+
+			return &SurfaceState{
+				Ref:        t.SurfaceRef,
+				CWD:        t.CWD,
+				Ready:      t.Ready && !ttyPending,
+				TTYPending: ttyPending,
+			}, nil
 		}
 	}
 	return nil, nil

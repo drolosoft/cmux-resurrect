@@ -75,3 +75,37 @@ func TestParseSurfaceState_Cmux063NoTTYsKeepsFlagSemantics(t *testing.T) {
 		t.Fatalf("surface:1 on 0.63-style output should be Ready, got %+v", st)
 	}
 }
+
+func TestParseSurfaceState_DrawnWithoutTTYIsPending(t *testing.T) {
+	// GitHub #13: some cmux setups never report a tty for a plain shell. The
+	// parser cannot tell "late" from "never", so it only says the tty is
+	// pending and leaves how long to wait to the caller.
+	state, err := parseSurfaceState(debugTerminals064Sample, "surface:2")
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if state == nil || state.Ready || !state.TTYPending {
+		t.Fatalf("surface:2 (drawn, no tty, ttys reported) = %+v, want Ready=false TTYPending=true", state)
+	}
+
+	// A surface with its tty is past waiting for it.
+	state, _ = parseSurfaceState(debugTerminals064Sample, "surface:1")
+	if state == nil || state.TTYPending {
+		t.Fatalf("surface:1 has its tty, TTYPending must be false, got %+v", state)
+	}
+
+	// A surface cmux has not drawn has no shell at all yet: that is not a
+	// missing tty, and no grace period may cut its wait short.
+	state, _ = parseSurfaceState(debugTerminals064Sample, "surface:3")
+	if state == nil || state.Ready || state.TTYPending {
+		t.Fatalf("surface:3 (not drawn) = %+v, want Ready=false TTYPending=false", state)
+	}
+}
+
+func TestParseSurfaceState_NoTTYsReportedIsNeverPending(t *testing.T) {
+	// cmux ≤0.63 reports no tty for any terminal, so there is none to wait for.
+	state, _ := parseSurfaceState(debugTerminalsSample, "surface:1")
+	if state == nil || state.TTYPending {
+		t.Fatalf("0.63-style output must never be TTYPending, got %+v", state)
+	}
+}

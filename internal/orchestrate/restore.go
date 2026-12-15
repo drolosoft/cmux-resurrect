@@ -252,12 +252,16 @@ func (r *Restorer) verifyCWD(workspaceRef, surfaceRef, wantCWD string) {
 	// gets flushed at init) and leaves visible junk in the pane.
 	hardDeadline := time.Now().Add(SurfaceReadyTimeout)
 	var verifyDeadline, resendAllowedAt time.Time
+
+	// The same grace period as waitForShellReady: without it a surface whose
+	// tty never comes never looks ready, and a lost cd is never sent again.
+	var grace ttyGrace
 	for time.Now().Before(hardDeadline) {
 		st, err := ss.SurfaceState(workspaceRef, surfaceRef)
 		if err == nil && st != nil && st.CWD == wantCWD {
 			return // cd landed
 		}
-		if err == nil && st != nil && st.Ready {
+		if err == nil && grace.ready(st, time.Now()) {
 			now := time.Now()
 			if verifyDeadline.IsZero() {
 				verifyDeadline = now.Add(CWDVerifyTimeout)
