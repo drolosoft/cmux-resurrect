@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.29.2] — 2026-12-15
+
+### Fixed
+- **Restore no longer waits 30 seconds per surface when cmux never reports a tty (#13)** — with one terminal reporting a tty anywhere in cmux, crex waited for every new surface to report its own before typing its command. On setups where cmux never reports it for a plain shell, each surface used up the whole 30-second timeout: about 94 seconds for a layout with three. A surface that cmux has already drawn now gets 5 seconds to report its tty, and then its command is typed. A `cd` that got lost is also sent again into such a surface; before, it never was. `crex import-from-md` and `crex template use` wait the same way and get the same fix
+
+### Compatibility
+- **No breaking changes.** No command, flag or config key changed, and the layout format is the same
+- **Visible difference:** where cmux never reports the tty, restoring a pane, an extra tab and a right split went from about 92 seconds to about 18. Where the tty does arrive (about a second after the surface is drawn), restore takes the same time as before
+- **Verified on cmux 0.65.2 (build 111)** with `crex restore --mode add`, with the tty of the new surfaces hidden and with cmux as it is, and with the live matrix on cmux and Ghostty
+
 ## [v1.29.1] — 2026-11-12
 
 The first published build of the v1.29 changes. v1.29.0 was tagged, but its release build stopped at two tests that failed on Linux, so it has no binaries.
@@ -727,6 +737,7 @@ Initial public release.
 [v1.22.2]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.22.2
 [v1.23.0]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.23.0
 [v1.24.0]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.24.0
+[v1.29.2]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.29.2
 [v1.29.1]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.29.1
 [v1.29.0]: https://github.com/drolosoft/cmux-resurrect/tree/v1.29.0
 [v1.28.1]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.28.1
