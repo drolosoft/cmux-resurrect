@@ -122,6 +122,8 @@ The `cmd/template_show.go` file contains hardcoded diagram rendering functions f
 | Merge on save | Preserve user edits | split, command, description fields kept from existing TOML |
 | Atomic writes | temp file + rename | Prevents corruption on crash |
 | Autosave dedup | SHA-256 content hash | Avoids writing identical files |
+| Autosave history | One file per replaced version, pruned by age | `.prev` holds one version, and any change after a crash pushed the good one out |
+| Crash detection | Workspaces last seen in the same version | Comparing counts mistakes a change of window for a crash; ids and "last seen" do not |
 | Error isolation | Per-workspace | Failure in workspace 3 doesn't block workspace 4 |
 
 ## Client Interface
@@ -219,5 +221,5 @@ The Markdown parser preserves everything after the Templates section as opaque t
 | Limitation | Backends | Reason |
 |-----------|----------|--------|
 | Split geometry inferred as a right-chain | Ghostty | Ghostty's AppleScript API exposes no pane pixel frames; cmux captures exact geometry from `pane.list` |
-| Autosave rotation not implemented | Both | `max_autosaves` config field is reserved but rotation logic is pending |
+| `crex rescue` offers a window or group closed on purpose | Both | Nothing the backends report tells it apart from a crash, so rescue lists and asks |
 | launchd auto-save uses cmux socket | cmux only | Ghostty users run `crex watch` directly (no socket activation) |

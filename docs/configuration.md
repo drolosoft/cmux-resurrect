@@ -14,8 +14,8 @@ layouts_dir = "~/.config/crex/layouts"
 # Auto-save interval for watch
 watch_interval = "5m"
 
-# Max rotated autosave files
-max_autosaves = 10   # reserved — rotation not implemented yet
+# Days crex watch keeps the autosaves it replaces (0 = none)
+history_days = 7
 
 # Banner style: "flame", "classic", or "plain"
 banner_style = "flame"
@@ -36,10 +36,23 @@ backend = "ghostty"
 | 📁 Layouts dir | `~/.config/crex/layouts/` |
 | 📝 Workspace Blueprint | `~/.config/crex/workspaces.md` |
 | ⏱️ Watch interval | `5m` |
-| 🔄 Max autosaves | `10` |
+| 🛟 Autosave history | `7` days |
 | 🎨 Banner style | `flame` |
 | 🔀 Restore mode | `ask` |
 | 🖥️ Backend | auto-detect |
+
+## Autosave History
+
+`history_days` is how many days `crex watch` keeps the versions it replaces, which is where [`crex rescue`](auto-save.md#rescue) looks after a crash. The newest 20 versions of each layout stay whatever their age.
+
+```toml
+history_days = 30   # keep a month
+history_days = 0    # keep none
+```
+
+With `0`, the versions already kept are not deleted. They are in `~/.config/crex/layouts/history/`, and you can remove them by hand. Restart the daemon (`crex watch --stop`, then `crex watch --daemon`) for a change to apply.
+
+Config files written by older versions may have `max_autosaves`. It never did anything, and it is ignored now; you can delete the line.
 
 ## Default Backend
 

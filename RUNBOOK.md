@@ -355,6 +355,8 @@ kill $WATCH_PID
 **Check:**
 - [ ] Autosave file created
 - [ ] Content-hash deduplication (no duplicate if layout unchanged)
+- [ ] Closing two workspaces at once and waiting for the next save leaves a file in `layouts/history/runbook-watch/`
+- [ ] `crex rescue runbook-watch` offers exactly those two, and restores them after `y`
 
 ---
 

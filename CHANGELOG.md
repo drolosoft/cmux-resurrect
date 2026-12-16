@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.30.0] — 2026-12-16
+
+### Added
+- **`crex rescue` brings back what a crash closed (#12)**: it looks through the versions `crex watch` saved for the last time two or more workspaces disappeared at once, lists the ones still missing with their group and folder, and asks before restoring them. Nothing that is open is closed or duplicated, in any window. `--dry-run` prints the commands instead, `--yes` skips the question, and a name looks in another autosave. It is also in the TUI as `rescue`, and works on cmux and Ghostty
+- **`crex watch` keeps a history (#12)**: before, two changes after a crash were enough to lose the good autosave, because only one earlier version was kept. Each version that the next save would lose now goes to `layouts/history/<name>/<time>.toml`. Changes that lose nothing (another workspace selected, a split resized, a title that changes by itself) add no file. Versions stay 7 days, and the newest 20 of each layout stay whatever their age. The new setting `history_days` changes the days, and `0` turns the history off
+
+### Changed
+- **`crex watch` stores the id of each workspace** (`id = "..."` in the autosave), so a workspace that was renamed is not taken for a lost one. `crex save` does not write ids, and its files are the same as before
+
+### Removed
+- **The `max_autosaves` setting**: it was documented as reserved and never did anything. A config file that has it loads as before and the line is ignored. `crex setup` now writes `history_days = 7` in new config files
+
+### Compatibility
+- **No breaking changes.** Commands, flags and saved layouts work as before. An older crex reads the new autosaves and skips the ids
+- **New files on disk:** `crex watch` creates `history/` inside the layouts folder, about 7 KB per version for a session of 23 workspaces. `crex list` does not show it. `crex rename` moves the history of a layout, and `crex delete` leaves it to expire
+- **Restart the daemon after updating** (`crex watch --stop`, then `crex watch --daemon`): the one already running is the old version and keeps no history
+- **Verified on cmux 0.65.2 (build 111) and Ghostty** with live tests that save, close several workspaces at once, save more changes until the old autosave is out of reach, and rescue. On cmux the daemon was also checked across a restart of the app
+
 ## [v1.29.2] — 2026-12-15
 
 ### Fixed
@@ -737,6 +755,7 @@ Initial public release.
 [v1.22.2]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.22.2
 [v1.23.0]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.23.0
 [v1.24.0]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.24.0
+[v1.30.0]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.30.0
 [v1.29.2]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.29.2
 [v1.29.1]: https://github.com/drolosoft/cmux-resurrect/releases/tag/v1.29.1
 [v1.29.0]: https://github.com/drolosoft/cmux-resurrect/tree/v1.29.0

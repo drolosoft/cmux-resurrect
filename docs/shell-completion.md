@@ -9,7 +9,7 @@ crex supports **tab completion** for commands, subcommands, layout names, worksp
 | When you type... | TAB gives you... |
 |---|---|
 | `crex <TAB>` | All available commands (save, restore, list, ...) |
-| `crex res<TAB>` | `restore` (partial subcommand match) |
+| `crex res<TAB>` | `restore`, `rescue` (partial subcommand match) |
 | `crex restore <TAB>` | Your saved layout names (from `~/.config/crex/layouts/`) |
 | `crex restore my-<TAB>` | Layout names starting with `my-` |
 | `crex restore --mode <TAB>` | `replace`, `add` |
@@ -17,6 +17,7 @@ crex supports **tab completion** for commands, subcommands, layout names, worksp
 | `crex show <TAB>` | Saved layout names |
 | `crex edit <TAB>` | Saved layout names |
 | `crex watch <TAB>` | Saved layout names |
+| `crex rescue <TAB>` | Saved layout names |
 | `crex watch --interval <TAB>` | Common intervals: `1m`, `5m`, `10m`, `30m` |
 | `crex workspace remove <TAB>` | Workspace names from the Blueprint |
 | `crex workspace toggle <TAB>` | Workspace names from the Blueprint |

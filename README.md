@@ -214,7 +214,7 @@ macOS only. Both backends auto-detected — same commands, same templates, same 
 | 📝 | JSON snapshots | **Markdown Blueprints** — Obsidian-compatible |
 | 🔍 | AI tools via hooks | **Any foreground process** — npm, vim, htop, all detected |
 | ⚡ | Automatic on relaunch | **On-demand** — filter, dry-run, restore specific workspaces |
-| ⏱️ | Saves on quit | **Watch daemon** — background auto-save |
+| ⏱️ | Saves on quit | **Watch daemon**: background auto-save with 7 days of history, and `crex rescue` to bring back only what a crash closed |
 
 ---
 

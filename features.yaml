@@ -30,6 +30,16 @@ features:
     cmux: supported
     ghostty: supported
 
+  - name: autosave-history
+    description: Keep the autosaves that watch replaces, pruned by age
+    cmux: supported
+    ghostty: supported
+
+  - name: rescue
+    description: Restore only the workspaces that disappeared at once
+    cmux: supported
+    ghostty: supported
+
   - name: templates
     description: Embedded workspace templates (16 built-in)
     cmux: supported

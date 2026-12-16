@@ -9,6 +9,7 @@
 | `crex setup` | | 🧙 First-run wizard — detect backend, create config |
 | `crex save [name]` | | 💾 Capture current layout to TOML, including cmux workspace groups |
 | `crex restore [name] [workspace]` | | 🔄 Recreate tabs, pane arrangements, commands, and cmux workspace groups (optionally a single workspace) |
+| `crex rescue [name]` | | 🛟 Bring back the workspaces a crash closed, from the autosave history (`--dry-run`, `--yes`) |
 | `crex pop [name]` | | ⚡ Quick-launch a layout (Ctrl+G picker, `--last`) |
 | `crex now` | | 👀 Show current live workspaces, listed under their groups |
 | `crex rename <old> <new>` | `mv` | 🏷️ Rename a saved layout |
@@ -51,6 +52,7 @@ crex watch --daemon                                     # ⏱️ start backgroun
 crex watch --status                                     # ⏱️ check if daemon is running
 crex watch --stop                                       # ⏱️ stop the daemon
 crex watch --shell-hook                                 # ⏱️ print auto-start snippet for your shell
+crex rescue --dry-run                                   # 🛟 see what a crash closed, change nothing
 crex restore my-day --mode add                          # ➕ keep open workspaces, add the missing ones
 crex restore my-day --mode replace                      # 🔄 close what the layout does not have
 crex restore my-day api                                 # 🎯 restore only the workspace titled "api"
@@ -165,6 +167,7 @@ An inline REPL with a `crex →` prompt. Type commands, browse listings with arr
 | `ls` | List saved layouts (browse with ↑/↓) |
 | `save [name]` | Save current layout |
 | `restore <name\|#>` | Restore a layout |
+| `rescue [name\|#]` | Bring back what a crash closed |
 | `delete <name\|#>` | Delete a layout |
 | `templates` | Browse gallery templates |
 | `use <name\|#>` | Create workspace from template |
@@ -188,6 +191,15 @@ Listings show numbered items (`[1]`, `[2]`, …) — use the number instead of t
 
 **Command header** — after a command is dispatched, the TUI displays a header identifying the command that ran. If a command is entered with incorrect usage, the prompt retains the input so you can correct it without retyping.
 
+## `crex rescue`
+
+| Flag | Description |
+|------|-------------|
+| `--dry-run` | Show what is missing and the commands, without restoring |
+| `-y, --yes` | Restore without asking |
+
+It compares the [autosave history](auto-save.md#history) with what is open now and restores the workspaces that disappeared at once. Nothing open is closed. Without a name it uses `autosave`.
+
 ## Watch Daemon Mode
 
 ```sh
@@ -199,7 +211,7 @@ crex watch --shell-hook             # print shell auto-start snippet
 crex watch --shell-hook >> ~/.zshrc # install the hook
 ```
 
-**Default name:** When no name is given, watch saves under `autosave`. To recover: `crex restore autosave`.
+**Default name:** When no name is given, watch saves under `autosave`. To recover: `crex restore autosave`, or `crex rescue` when only part of the session is gone.
 
 | Flag | Description |
 |------|-------------|
@@ -282,11 +294,19 @@ crex watch --interval 2m            # saves as "autosave" (default name)
 crex watch my-project --interval 2m # saves as "my-project"
 ```
 
-### Recover after a crash
+### Recover after a reboot
 ```sh
 crex restore autosave               # if using default watch name
 crex restore my-project             # if using a custom name
 ```
+
+### Recover after a crash
+Several workspaces disappeared and the rest are still open. `crex rescue` finds the last time they were together, even if the autosave has changed since, and restores only those:
+```sh
+crex rescue                         # shows the list and asks
+crex rescue --dry-run               # shows the list and the commands only
+```
+See [Rescue](auto-save.md#rescue) for how it decides.
 
 ### Undo a save or a delete
 Each layout keeps one earlier version next to it as `<name>.toml.prev`. A save that changes the layout (autosave included) writes the old file there first, and `crex delete` moves the file there instead of removing it. To go back, copy it over the layout:
