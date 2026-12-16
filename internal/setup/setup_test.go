@@ -27,18 +27,18 @@ func TestDescribeBackend(t *testing.T) {
 }
 
 func TestGenerateDefaultConfig(t *testing.T) {
-	content := GenerateDefaultConfig("5m", 10)
+	content := GenerateDefaultConfig("5m", 7)
 	if !strings.Contains(content, "watch_interval") {
 		t.Errorf("config missing watch_interval: %q", content)
 	}
-	if !strings.Contains(content, "max_autosaves") {
-		t.Errorf("config missing max_autosaves: %q", content)
+	if !strings.Contains(content, "history_days") {
+		t.Errorf("config missing history_days: %q", content)
 	}
 	if !strings.Contains(content, "5m") {
 		t.Errorf("config missing watch_interval value '5m': %q", content)
 	}
-	if !strings.Contains(content, "10") {
-		t.Errorf("config missing max_autosaves value '10': %q", content)
+	if !strings.Contains(content, "history_days = 7") {
+		t.Errorf("config missing history_days value '7': %q", content)
 	}
 }
 
@@ -46,7 +46,7 @@ func TestWriteConfigIfNotExists_CreatesFile(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.toml")
 
-	created, err := WriteConfigIfNotExists(path, "5m", 10)
+	created, err := WriteConfigIfNotExists(path, "5m", 7)
 	if err != nil {
 		t.Fatalf("WriteConfigIfNotExists: %v", err)
 	}
@@ -62,8 +62,8 @@ func TestWriteConfigIfNotExists_CreatesFile(t *testing.T) {
 	if !strings.Contains(content, "watch_interval") {
 		t.Errorf("created file missing watch_interval: %q", content)
 	}
-	if !strings.Contains(content, "max_autosaves") {
-		t.Errorf("created file missing max_autosaves: %q", content)
+	if !strings.Contains(content, "history_days") {
+		t.Errorf("created file missing history_days: %q", content)
 	}
 }
 
@@ -76,7 +76,7 @@ func TestWriteConfigIfNotExists_SkipsExisting(t *testing.T) {
 		t.Fatalf("setup existing file: %v", err)
 	}
 
-	created, err := WriteConfigIfNotExists(path, "5m", 10)
+	created, err := WriteConfigIfNotExists(path, "5m", 7)
 	if err != nil {
 		t.Fatalf("WriteConfigIfNotExists: %v", err)
 	}

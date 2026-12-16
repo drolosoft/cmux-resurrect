@@ -13,8 +13,9 @@
 # Auto-save interval for the watch command
 watch_interval = "5m"
 
-# Maximum number of rotated autosave files to keep
-max_autosaves = 10   # reserved — rotation not implemented yet
+# Days the watch command keeps the autosaves it replaces, for `crex rescue`.
+# The newest 20 of each layout stay whatever their age. 0 keeps none.
+history_days = 7
 
 # Banner style: "flame" (default), "classic", or "plain"
 #   flame   — ember→gold→green gradient on the startup banner

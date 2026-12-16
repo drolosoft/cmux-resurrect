@@ -49,7 +49,8 @@ func runSetup(cmd *cobra.Command, args []string) error {
 	// Step 2: Configuration
 	o.ln(cyanStyle.Render("Step 2/6") + dimStyle.Render(" — Configuration"))
 	cfgPath := config.DefaultConfigPath()
-	created, err := setup.WriteConfigIfNotExists(cfgPath, "5m", 10)
+	defaults := config.DefaultConfig()
+	created, err := setup.WriteConfigIfNotExists(cfgPath, defaults.WatchIntervalStr, defaults.HistoryDays)
 	if err != nil {
 		return fmt.Errorf("write config: %w", err)
 	}

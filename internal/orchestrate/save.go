@@ -22,6 +22,15 @@ import (
 type Saver struct {
 	Client client.Backend
 	Store  persist.Store
+
+	// WorkspaceIDs stores the id of each workspace. They only mean something
+	// to the terminal that gave them, so `crex save`, whose layouts people
+	// edit and take to other machines, leaves them out.
+	WorkspaceIDs bool
+
+	// History keeps the version a save replaces, when it would lose
+	// something, so `crex rescue` can go back to it.
+	History bool
 }
 
 // Save captures the live cmux state and writes it to the store.
@@ -81,6 +90,9 @@ func (s *Saver) Save(name, description string) (*model.Layout, error) {
 		member := groups.membership[tw.Ref]
 		ws.Group = member.name
 		ws.GroupAnchor = member.anchor
+		if s.WorkspaceIDs {
+			ws.ID = tw.ID
+		}
 
 		if geometryApplied {
 			geoResolved[len(layout.Workspaces)] = true
@@ -141,6 +153,14 @@ func (s *Saver) Save(name, description string) (*model.Layout, error) {
 		}
 	} else {
 		layout.Revision = 1
+	}
+
+	// A version that cannot be kept may be the only copy of what is missing
+	// now, so nothing replaces it until it is safe.
+	if s.History {
+		if err := s.Store.KeepHistory(name, layout); err != nil {
+			return nil, fmt.Errorf("keep history: %w", err)
+		}
 	}
 
 	if err := s.Store.Save(name, layout); err != nil {

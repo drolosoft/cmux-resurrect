@@ -48,6 +48,11 @@ func (l *Layout) GroupNamed(name string) *Group {
 
 // Workspace represents a single cmux workspace (tab).
 type Workspace struct {
+	// ID is the id the terminal gives the workspace. It survives a change of
+	// title and a restart of the terminal. Only `crex watch` stores it, so
+	// that `crex rescue` can tell a closed workspace from a renamed one.
+	ID string `toml:"id,omitempty"`
+
 	Title       string `toml:"title"`
 	Description string `toml:"description,omitempty"`
 	CWD         string `toml:"cwd"`

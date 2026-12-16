@@ -52,6 +52,12 @@ type Store interface {
 	Rename(oldName, newName string) error
 	Exists(name string) bool
 	Path(name string) string
+
+	// KeepHistory, Versions and PruneHistory are the history `crex watch`
+	// writes and `crex rescue` reads.
+	KeepHistory(name string, next *model.Layout) error
+	Versions(name string) ([]*model.Layout, error)
+	PruneHistory(before time.Time) error
 }
 
 // FileStore implements Store using TOML files on disk.
@@ -172,9 +178,10 @@ func (s *FileStore) keepPrevious(name string, newData []byte) error {
 
 // contentChanged reports whether two layout files describe different
 // layouts. Both sides are parsed and written again without the fields that
-// change on every save of the same windows (saved_at, revision and the
-// description, which an autosave sets to "autosave"), so the header comment,
-// the timestamp and formatting do not count. A file that does not parse
+// change on every save of the same windows (saved_at, revision, the
+// description, which an autosave sets to "autosave", and the workspace ids,
+// which are new after a restore), so the header comment, the timestamp and
+// formatting do not count. A file that does not parse
 // counts as changed: keeping a copy of it costs nothing and may save it.
 func contentChanged(oldData, newData []byte) bool {
 	oldContent, err := comparableContent(oldData)
@@ -201,6 +208,9 @@ func comparableContent(data []byte) ([]byte, error) {
 	layout.SavedAt = time.Time{}
 	layout.Revision = 0
 	layout.Description = ""
+	for index := range layout.Workspaces {
+		layout.Workspaces[index].ID = ""
+	}
 
 	return toml.Marshal(&layout)
 }
@@ -321,6 +331,7 @@ func workspacePaneSummary(ws model.Workspace) string {
 
 // Delete removes a layout from the list by moving its file to the previous
 // path, replacing any older copy there, so a delete can be undone like a save.
+// Its history stays until PruneHistory finds it too old.
 func (s *FileStore) Delete(name string) error {
 	if err := validateName(name); err != nil {
 		return err
@@ -354,6 +365,13 @@ func (s *FileStore) Rename(oldName, newName string) error {
 	layout.Name = newName
 	if err := s.Save(newName, layout); err != nil {
 		return fmt.Errorf("save %q: %w", newName, err)
+	}
+
+	// The history goes first: it is many files, and if one cannot move the
+	// old layout and its previous version are still in place.
+	if err := s.moveHistory(oldName, newName); err != nil {
+		_ = os.Remove(s.Path(newName))
+		return fmt.Errorf("move history of %q: %w", oldName, err)
 	}
 
 	// The previous version travels with the layout. If it cannot move, the

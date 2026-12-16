@@ -30,7 +30,13 @@ type TreeWindow struct {
 
 // TreeWorkspace represents a cmux workspace in the tree.
 type TreeWorkspace struct {
-	Ref      string     `json:"ref"`
+	Ref string `json:"ref"`
+
+	// ID is the backend's own id for the workspace. It stays the same when
+	// the workspace is renamed or moved, which a ref and a title do not.
+	// Empty when the backend was not asked for it or does not report one.
+	ID string `json:"id"`
+
 	Title    string     `json:"title"`
 	Index    int        `json:"index"`
 	Pinned   bool       `json:"pinned"`

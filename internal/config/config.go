@@ -8,15 +8,23 @@ import (
 	toml "github.com/pelletier/go-toml/v2"
 )
 
+// defaultHistoryDays is a week: long enough to notice after some days away
+// that something is missing.
+const defaultHistoryDays = 7
+
 // Config holds global configuration for crex.
 type Config struct {
-	LayoutsDir        string        `toml:"layouts_dir"`
-	WorkspaceFile     string        `toml:"workspace_file"`
-	WatchInterval     time.Duration `toml:"-"`
-	WatchIntervalStr  string        `toml:"watch_interval"`
-	MaxAutosaves      int           `toml:"max_autosaves"` // TODO: not yet enforced — rotation not implemented
-	BannerStyle       string        `toml:"banner_style"`  // "flame" (default), "classic", "plain"
-	RestoreMode       string        `toml:"restore_mode"`  // "ask" (default when empty), "replace", "add"
+	LayoutsDir       string        `toml:"layouts_dir"`
+	WorkspaceFile    string        `toml:"workspace_file"`
+	WatchInterval    time.Duration `toml:"-"`
+	WatchIntervalStr string        `toml:"watch_interval"`
+
+	// HistoryDays is how many days `crex watch` keeps the versions it
+	// replaces, which is where `crex rescue` looks. 0 keeps no history.
+	HistoryDays int `toml:"history_days"`
+
+	BannerStyle       string        `toml:"banner_style"` // "flame" (default), "classic", "plain"
+	RestoreMode       string        `toml:"restore_mode"` // "ask" (default when empty), "replace", "add"
 	StableDuration    time.Duration `toml:"-"`
 	StableDurationStr string        `toml:"stable_duration"`
 	AutoAccept        []string      `toml:"auto_accept"`
@@ -33,7 +41,7 @@ func DefaultConfig() *Config {
 		WorkspaceFile:     DefaultWorkspaceFile(),
 		WatchInterval:     5 * time.Minute,
 		WatchIntervalStr:  "5m",
-		MaxAutosaves:      10,
+		HistoryDays:       defaultHistoryDays,
 		StableDuration:    3 * time.Second,
 		StableDurationStr: "3s",
 	}
@@ -101,6 +109,10 @@ func Load(path string) (*Config, error) {
 			cfg.StableDuration = d
 		}
 	}
+
+	// A negative number of days can only mean "no history".
+	cfg.HistoryDays = max(0, cfg.HistoryDays)
+
 	// Expand ~ in paths.
 	cfg.WorkspaceFile = ExpandHome(cfg.WorkspaceFile)
 	cfg.LayoutsDir = ExpandHome(cfg.LayoutsDir)

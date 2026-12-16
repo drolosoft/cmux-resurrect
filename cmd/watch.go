@@ -87,7 +87,7 @@ func runWatch(cmd *cobra.Command, args []string) error {
 	}
 
 	// Normal / daemon mode — build watcher
-	name := "autosave"
+	name := orchestrate.AutosaveName
 	if len(args) > 0 {
 		name = args[0]
 	}
@@ -113,6 +113,7 @@ func runWatch(cmd *cobra.Command, args []string) error {
 		Name:          name,
 		Interval:      interval,
 		WorkspaceFile: cfg.WorkspaceFile,
+		HistoryDays:   cfg.HistoryDays,
 	}
 
 	if watchDaemon {

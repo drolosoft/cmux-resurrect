@@ -250,6 +250,7 @@ func (g *GhosttyClient) Tree() (*TreeResponse, error) {
 		`      set isSel to selected of tab t of window w`,
 		`      set termCount to count of terminals of tab t of window w`,
 		`      set output to output & "TAB|" & t & "|" & tabName & "|" & isSel & "|" & termCount & linefeed`,
+		`      set output to output & "ID|" & (id of terminal 1 of tab t of window w) & linefeed`,
 		`      repeat with term from 1 to termCount`,
 		`        set termCWD to working directory of terminal term of tab t of window w`,
 		`        set termName to name of terminal term of tab t of window w`,
@@ -316,6 +317,15 @@ func (g *GhosttyClient) Tree() (*TreeResponse, error) {
 			}
 			if isSel && currentWindow != nil {
 				currentWindow.SelectedWorkspaceRef = ref
+			}
+
+		case "ID":
+			// A tab goes by the id of its first terminal, a UUID that even
+			// survives a restart. Ghostty gives the id of a closed tab to new
+			// ones, so that one cannot tell them apart. It has its own line
+			// because a tab name may contain pipes.
+			if currentWorkspace != nil {
+				currentWorkspace.ID = parts[1]
 			}
 
 		case "TERM":

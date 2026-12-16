@@ -13,8 +13,8 @@ func TestDefaultConfig(t *testing.T) {
 	if cfg.WatchInterval != 5*time.Minute {
 		t.Errorf("WatchInterval = %v, want 5m", cfg.WatchInterval)
 	}
-	if cfg.MaxAutosaves != 10 {
-		t.Errorf("MaxAutosaves = %d, want 10", cfg.MaxAutosaves)
+	if cfg.HistoryDays != 7 {
+		t.Errorf("HistoryDays = %d, want 7", cfg.HistoryDays)
 	}
 }
 
@@ -33,7 +33,7 @@ func TestLoad_ValidFile(t *testing.T) {
 	path := filepath.Join(dir, "config.toml")
 	content := `
 watch_interval = "10s"
-max_autosaves = 5
+history_days = 30
 `
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatalf("write: %v", err)
@@ -46,8 +46,48 @@ max_autosaves = 5
 	if cfg.WatchInterval != 10*time.Second {
 		t.Errorf("WatchInterval = %v, want 10s", cfg.WatchInterval)
 	}
-	if cfg.MaxAutosaves != 5 {
-		t.Errorf("MaxAutosaves = %d, want 5", cfg.MaxAutosaves)
+	if cfg.HistoryDays != 30 {
+		t.Errorf("HistoryDays = %d, want 30", cfg.HistoryDays)
+	}
+}
+
+// `crex setup` wrote max_autosaves = 10 in every config up to v1.29.2, and
+// nothing ever read it. Those files must load, and the number must not turn
+// into a setting nobody chose.
+func TestLoad_IgnoresMaxAutosaves(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	content := "watch_interval = \"5m\"\nmax_autosaves = 10\n"
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.HistoryDays != 7 {
+		t.Errorf("HistoryDays = %d, want the default 7", cfg.HistoryDays)
+	}
+}
+
+// Zero is a choice, "keep no history", so it must not fall back to the
+// default. A negative number can only mean the same.
+func TestLoad_HistoryDaysOff(t *testing.T) {
+	for _, value := range []string{"0", "-3"} {
+		t.Run(value, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.toml")
+			if err := os.WriteFile(path, []byte("history_days = "+value+"\n"), 0o600); err != nil {
+				t.Fatalf("write: %v", err)
+			}
+
+			cfg, err := Load(path)
+			if err != nil {
+				t.Fatalf("load: %v", err)
+			}
+			if cfg.HistoryDays != 0 {
+				t.Errorf("HistoryDays = %d, want 0", cfg.HistoryDays)
+			}
+		})
 	}
 }
 

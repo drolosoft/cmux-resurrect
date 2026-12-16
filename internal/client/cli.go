@@ -62,8 +62,14 @@ func (c *CLIClient) Tree() (*TreeResponse, error) {
 // TreeAllWindows returns every window, not just the focused one. Implements
 // MultiWindowTreeProvider: the caller's window is missing from the scoped tree
 // whenever another window has focus, and `caller.window_ref` is only useful if
-// that window is actually in the response.
+// that window is actually in the response. Workspaces come with their id.
 func (c *CLIClient) TreeAllWindows() (*TreeResponse, error) {
+	tree, err := c.tree("tree", "--all", "--json", "--id-format", "both")
+	if err == nil {
+		return tree, nil
+	}
+
+	// A cmux without --id-format still has every window to offer.
 	return c.tree("tree", "--all", "--json")
 }
 
