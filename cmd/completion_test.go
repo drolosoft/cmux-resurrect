@@ -423,6 +423,7 @@ func TestWiring_LayoutCommandsHaveValidArgsFunction(t *testing.T) {
 	cmds := map[string]*cobra.Command{
 		"save":    saveCmd,
 		"restore": restoreCmd,
+		"rescue":  rescueCmd,
 		"delete":  deleteCmd,
 		"show":    showCmd,
 		"edit":    editCmd,
@@ -483,7 +484,7 @@ func TestE2E_SubcommandCompletion_AllCommands(t *testing.T) {
 	names := completionNames(output)
 
 	// Must contain all user-facing commands.
-	for _, want := range []string{"save", "restore", "list", "show", "edit",
+	for _, want := range []string{"save", "restore", "rescue", "list", "show", "edit",
 		"delete", "watch", "export-to-md", "import-from-md", "blueprint",
 		"version", "completion"} {
 		assertContains(t, names, want)

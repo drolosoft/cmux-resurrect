@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -221,48 +222,69 @@ func runRestore(cmd *cobra.Command, args []string) error {
 	}
 
 	if restoreDryRun {
-		fmt.Fprintln(os.Stderr)
-		for _, c := range result.Commands {
-			switch {
-			case c == "":
-				fmt.Println()
-			case strings.HasPrefix(c, "#"):
-				fmt.Println("  " + yellowStyle.Render(c))
-			default:
-				// Color the cmux prefix dim, highlight the action
-				parts := strings.SplitN(c, " ", 3)
-				if len(parts) >= 2 {
-					fmt.Printf("  %s %s", dimStyle.Render(parts[0]), cyanStyle.Render(parts[1]))
-					if len(parts) == 3 {
-						fmt.Printf(" %s", dimStyle.Render(parts[2]))
-					}
-					fmt.Println()
-				} else {
-					fmt.Println("  " + c)
-				}
-			}
-		}
-		fmt.Fprintln(os.Stderr)
-		fmt.Fprintf(os.Stderr, "  %s\n\n",
-			greenStyle.Render(fmt.Sprintf("✅ %d commands for %d %s", len(result.Commands)-countBlanks(result.Commands), result.WorkspacesTotal, unitName(result.WorkspacesTotal))))
+		renderDryRun(os.Stderr, os.Stdout, result)
 		return nil
 	}
 
-	fmt.Fprintln(os.Stderr)
-	if result.WorkspacesClosed > 0 {
-		fmt.Fprintf(os.Stderr, "  %s\n", dimStyle.Render(fmt.Sprintf("Closed %d existing %s", result.WorkspacesClosed, unitName(result.WorkspacesClosed))))
-	}
-	fmt.Fprintf(os.Stderr, "  %s\n\n",
-		greenStyle.Render(fmt.Sprintf("✅ Restored %d/%d %s", result.WorkspacesOK, result.WorkspacesTotal, unitName(result.WorkspacesTotal))))
-	if len(result.Errors) > 0 {
-		fmt.Fprintf(os.Stderr, "%s\n", yellowStyle.Render("⚠️  Errors:"))
-		for _, e := range result.Errors {
-			fmt.Fprintf(os.Stderr, "  %s\n", dimStyle.Render("• "+e))
-		}
-		fmt.Fprintln(os.Stderr)
-	}
-	printRestoreWarnings(result.Warnings)
+	renderRestoreResult(os.Stderr, result)
 	return nil
+}
+
+// renderDryRun prints the commands a restore would run, with the total after
+// them. The commands go to their own writer so they can be piped without the
+// messages around them.
+func renderDryRun(messages, commands io.Writer, result *orchestrate.RestoreResult) {
+	message := newWF(messages)
+	command := newWF(commands)
+
+	message.ln()
+	for _, line := range result.Commands {
+		switch {
+		case line == "":
+			command.ln()
+		case strings.HasPrefix(line, "#"):
+			command.ln("  " + yellowStyle.Render(line))
+		default:
+			// Dim the program name so the action stands out.
+			parts := strings.SplitN(line, " ", 3)
+			if len(parts) < 2 {
+				command.ln("  " + line)
+				continue
+			}
+			command.f("  %s %s", dimStyle.Render(parts[0]), cyanStyle.Render(parts[1]))
+			if len(parts) == 3 {
+				command.f(" %s", dimStyle.Render(parts[2]))
+			}
+			command.ln()
+		}
+	}
+
+	commandCount := len(result.Commands) - countBlanks(result.Commands)
+	message.ln()
+	message.f("  %s\n\n",
+		greenStyle.Render(fmt.Sprintf("✅ %d commands for %d %s", commandCount, result.WorkspacesTotal, unitName(result.WorkspacesTotal))))
+}
+
+// renderRestoreResult prints how a restore ended: the totals, then its errors
+// and its warnings.
+func renderRestoreResult(w io.Writer, result *orchestrate.RestoreResult) {
+	o := newWF(w)
+
+	o.ln()
+	if result.WorkspacesClosed > 0 {
+		o.f("  %s\n", dimStyle.Render(fmt.Sprintf("Closed %d existing %s", result.WorkspacesClosed, unitName(result.WorkspacesClosed))))
+	}
+	o.f("  %s\n\n",
+		greenStyle.Render(fmt.Sprintf("✅ Restored %d/%d %s", result.WorkspacesOK, result.WorkspacesTotal, unitName(result.WorkspacesTotal))))
+
+	if len(result.Errors) > 0 {
+		o.f("%s\n", yellowStyle.Render("⚠️  Errors:"))
+		for _, restoreError := range result.Errors {
+			o.f("  %s\n", dimStyle.Render("• "+restoreError))
+		}
+		o.ln()
+	}
+	renderRestoreWarnings(w, result.Warnings)
 }
 
 func promptRestoreMode() (orchestrate.RestoreMode, error) {
@@ -326,17 +348,18 @@ func countBlanks(cmds []string) int {
 	return n
 }
 
-// printRestoreWarnings lists what a restore wants the user to know without it
-// being an error, such as groups that came back as loose workspaces. Same
+// renderRestoreWarnings lists what a restore wants the user to know without
+// it being an error, such as groups that came back as loose workspaces. Same
 // look as the error list, under its own label.
-func printRestoreWarnings(warnings []string) {
+func renderRestoreWarnings(w io.Writer, warnings []string) {
 	if len(warnings) == 0 {
 		return
 	}
 
-	fmt.Fprintf(os.Stderr, "%s\n", yellowStyle.Render("⚠️  Warnings:"))
+	o := newWF(w)
+	o.f("%s\n", yellowStyle.Render("⚠️  Warnings:"))
 	for _, warning := range warnings {
-		fmt.Fprintf(os.Stderr, "  %s\n", dimStyle.Render("• "+warning))
+		o.f("  %s\n", dimStyle.Render("• "+warning))
 	}
-	fmt.Fprintln(os.Stderr)
+	o.ln()
 }

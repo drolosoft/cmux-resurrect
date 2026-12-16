@@ -67,7 +67,10 @@ type ShellModel struct {
 
 	// Confirmation state
 	confirmMsg string
-	confirmFn  func()
+
+	// confirmFn runs when the user says yes. It returns the work to do in the
+	// background, or nil when it has finished already.
+	confirmFn func() tea.Cmd
 
 	// Restore-ask state (mode picker before restore)
 	restoreAskName    string // layout name pending restore
@@ -411,11 +414,13 @@ func (m *ShellModel) updateBrowse(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *ShellModel) updateConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	var cmd tea.Cmd
 	if msg.Type == tea.KeyRunes && len(msg.Runes) == 1 && (msg.Runes[0] == 'y' || msg.Runes[0] == 'Y') {
 		if m.confirmFn != nil {
 			before := m.output.Len()
-			m.confirmFn()
-			// Only show success if confirmFn didn't write an error.
+			cmd = m.confirmFn()
+			// Only show success if confirmFn didn't write anything, be it an
+			// error or what it has just started.
 			if m.output.Len() == before {
 				m.output.WriteString(shellSuccessStyle.Render("  ✓ Done"))
 				m.output.WriteString("\n")
@@ -429,7 +434,7 @@ func (m *ShellModel) updateConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	m.confirmMsg = ""
 	m.confirmFn = nil
 	m.flushOutput()
-	return m, nil
+	return m, cmd
 }
 
 func (m *ShellModel) updateRestoreAsk(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -610,6 +615,17 @@ func (m *ShellModel) dispatch(input string) (tea.Model, tea.Cmd) {
 			filter := strings.Join(args[1:], " ")
 			return m, m.execRestore(resolved, filter)
 		}
+
+	case "rescue":
+		name := orchestrate.AutosaveName
+		if len(args) > 0 {
+			resolved, ok := m.requireResolved(args, "rescue [name|#]")
+			if !ok {
+				break
+			}
+			name = resolved
+		}
+		m.execRescue(name)
 
 	case "delete":
 		if resolved, ok := m.requireResolved(args, "delete <name|#>"); ok {
@@ -836,7 +852,13 @@ func (m *ShellModel) View() string {
 	case modeBrowse:
 		return prompt + header + "\n\n" + m.browse.View()
 	case modeConfirm:
-		return prompt + header + "\n\n" + m.confirmMsg + "\n"
+		// What the command wrote before asking is what the question is about,
+		// so it stays on screen. Without it a blank line takes its place.
+		shown := m.lastOutput
+		if shown == "" {
+			shown = "\n"
+		}
+		return prompt + header + "\n" + shown + m.confirmMsg + "\n"
 	case modeRestoreAsk:
 		var b strings.Builder
 		b.WriteString("  How do you want to restore?\n\n")

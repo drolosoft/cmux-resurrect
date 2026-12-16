@@ -1,10 +1,8 @@
 package cmd
 
 import (
-	"bufio"
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/spf13/cobra"
 )
@@ -38,10 +36,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 
 	if !deleteForce {
 		fmt.Fprintf(os.Stderr, "Delete layout %q? [y/N] ", name)
-		reader := bufio.NewReader(os.Stdin)
-		answer, _ := reader.ReadString('\n')
-		answer = strings.TrimSpace(strings.ToLower(answer))
-		if answer != "y" && answer != "yes" {
+		if !answeredYes(os.Stdin) {
 			fmt.Fprintln(os.Stderr, "Cancelled.")
 			return nil
 		}

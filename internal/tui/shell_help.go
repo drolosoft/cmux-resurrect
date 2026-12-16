@@ -20,6 +20,7 @@ var helpEntries = []helpEntry{
 	{"⏱", "watch", "start|stop|status", func(b client.DetectedBackend) string { return "Auto-save daemon" }, "Live"},
 	{"📋", "ls", "", func(b client.DetectedBackend) string { return "List saved layouts" }, "Layouts"},
 	{"🔄", "restore", "<name|#>", func(b client.DetectedBackend) string { return "Restore a saved layout" }, "Layouts"},
+	{"🛟", "rescue", "[name|#]", func(b client.DetectedBackend) string { return "Bring back " + unitLabel(b, 2) + " a crash closed" }, "Layouts"},
 	{"💾", "save", "[name]", func(b client.DetectedBackend) string { return "Save current layout" }, "Layouts"},
 	{"🔎", "show", "<name|#>", func(b client.DetectedBackend) string { return "Show layout details" }, "Layouts"},
 	{"📝", "edit", "<name|#>", func(b client.DetectedBackend) string { return "Edit layout in $EDITOR" }, "Layouts"},

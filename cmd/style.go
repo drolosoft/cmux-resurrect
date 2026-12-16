@@ -223,6 +223,7 @@ func styledHelp() string {
 	b.WriteString("\n")
 	helpCmd(&b, "save", "[name]", "Snapshot current layout")
 	helpCmd(&b, "restore", "[name]", "Restore a saved layout")
+	helpCmd(&b, "rescue", "[name]", "Bring back what a crash closed (--dry-run)")
 	helpCmd(&b, "pop", "[name]", "Quick-launch a layout (Ctrl+G picker)")
 	helpCmd(&b, "list", "", "List saved layouts")
 	helpCmd(&b, "now", "", "Show current live workspaces")

@@ -326,13 +326,14 @@ func (m *ShellModel) execDelete(name string) {
 	}
 
 	m.confirmMsg = shellErrorStyle.Render(fmt.Sprintf("  Delete %q? [y/N]", name))
-	m.confirmFn = func() {
+	m.confirmFn = func() tea.Cmd {
 		if err := m.store.Delete(name); err != nil {
 			m.output.WriteString(shellErrorStyle.Render(fmt.Sprintf("  ✗ %v", err)))
 			m.output.WriteString("\n")
 		} else {
 			m.completer.Invalidate()
 		}
+		return nil
 	}
 	m.mode = modeConfirm
 }
@@ -521,13 +522,14 @@ func (m *ShellModel) execBpRemove(name string) {
 	}
 
 	m.confirmMsg = shellErrorStyle.Render(fmt.Sprintf("  Remove %q from Blueprint? [y/N]", name))
-	m.confirmFn = func() {
+	m.confirmFn = func() tea.Cmd {
 		if err := mdfile.RemoveProject(m.wsFile, name); err != nil {
 			m.output.WriteString(shellErrorStyle.Render(fmt.Sprintf("  ✗ %v", err)))
 			m.output.WriteString("\n")
 		} else {
 			m.completer.Invalidate()
 		}
+		return nil
 	}
 	m.mode = modeConfirm
 }

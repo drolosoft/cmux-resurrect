@@ -189,9 +189,10 @@ func TestShellModel_ConfirmFnError_NoSuccessMsg(t *testing.T) {
 	// Set up a confirmFn that writes an error.
 	m.mode = modeConfirm
 	m.confirmMsg = "Delete?"
-	m.confirmFn = func() {
+	m.confirmFn = func() tea.Cmd {
 		m.output.WriteString(shellErrorStyle.Render("  ✗ something failed"))
 		m.output.WriteString("\n")
+		return nil
 	}
 
 	// Press 'y'

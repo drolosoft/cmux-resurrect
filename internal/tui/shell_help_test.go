@@ -19,7 +19,7 @@ func TestRenderHelp_ContainsAllGroups(t *testing.T) {
 
 func TestRenderHelp_ContainsAllCommands(t *testing.T) {
 	help := renderHelp(client.BackendGhostty)
-	commands := []string{"now", "watch", "ls", "restore", "save", "show", "edit", "rename", "delete", "templates", "use", "template show", "template customize", "bp add", "bp list", "bp remove", "bp toggle", "import", "export", "settings banner set", "settings banner get", "settings banner list", "settings restore-mode set", "settings restore-mode get", "settings restore-mode list", "help", "exit"}
+	commands := []string{"now", "watch", "ls", "restore", "rescue", "save", "show", "edit", "rename", "delete", "templates", "use", "template show", "template customize", "bp add", "bp list", "bp remove", "bp toggle", "import", "export", "settings banner set", "settings banner get", "settings banner list", "settings restore-mode set", "settings restore-mode get", "settings restore-mode list", "help", "exit"}
 	for _, cmd := range commands {
 		if !strings.Contains(help, cmd) {
 			t.Errorf("help output missing command %q", cmd)

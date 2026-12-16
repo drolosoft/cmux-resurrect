@@ -367,11 +367,6 @@ func (r *Restorer) Restore(name string, dryRun bool, mode RestoreMode, workspace
 		return nil, fmt.Errorf("load layout: %w", err)
 	}
 
-	// Layouts written by older versions can carry a command that was cut
-	// mid-argument; typed back it breaks the pane instead of restoring it
-	// (GitHub #8). Repair those before anything is recreated.
-	sanitizeLayoutCommands(layout)
-
 	// The TUI and Alfred pick a workspace by the title stored in the file,
 	// which for a v1.28.0 anchor is still "Group 2", so the filter below also
 	// accepts these titles after the anchors are renamed.
@@ -418,6 +413,18 @@ func (r *Restorer) Restore(name string, dryRun bool, mode RestoreMode, workspace
 				workspaceFilter, name, strings.Join(titles, ", "))
 		}
 	}
+
+	return r.RestoreLayout(layout, dryRun, mode, skipMatching)
+}
+
+// RestoreLayout recreates a layout that is already in memory, as Restore does
+// with one it loads by name. It changes the layout on the way: commands are
+// repaired, and workspaces lose their group where the backend has none.
+func (r *Restorer) RestoreLayout(layout *model.Layout, dryRun bool, mode RestoreMode, skipMatching bool) (*RestoreResult, error) {
+	// Layouts written by older versions can carry a command that was cut
+	// mid-argument; typed back it breaks the pane instead of restoring it
+	// (GitHub #8). Repair those before anything is recreated.
+	sanitizeLayoutCommands(layout)
 
 	if !dryRun && !r.SkipPing {
 		if err := r.Client.Ping(); err != nil {

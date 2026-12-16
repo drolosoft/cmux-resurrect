@@ -48,6 +48,7 @@ var level1Commands = []completionItem{
 	{"list", "📋", "List saved layouts"},
 	{"ls", "📋", "List saved layouts"},
 	{"pop", "🐦‍🔥", "Quick workspace launcher (Ctrl+G)"},
+	{"rescue", "🛟", "Bring back what a crash closed"},
 	{"restore", "🔄", "Restore a saved layout"},
 	{"save", "💾", "Save current layout"},
 	{"show", "🔎", "Show layout details"},
@@ -133,7 +134,7 @@ var level3Subcommands = map[string][]completionItem{
 // singleCommands is the set of single-word commands that take arguments.
 var singleCommands = map[string]bool{
 	"help": true, "ls": true, "list": true, "now": true,
-	"save": true, "restore": true, "show": true, "edit": true, "delete": true, "rename": true,
+	"save": true, "restore": true, "rescue": true, "show": true, "edit": true, "delete": true, "rename": true,
 	"templates": true, "use": true, "watch": true,
 	"import": true, "import-from-md": true, "export": true, "export-to-md": true,
 	"exit": true, "quit": true, "?": true,
@@ -322,7 +323,7 @@ func (ce *completionEngine) argCompletions(cmd, partial, prefix string) completi
 	var argItems []completionItem
 
 	switch cmd {
-	case "restore", "delete", "save", "show", "edit", "rename":
+	case "restore", "rescue", "delete", "save", "show", "edit", "rename":
 		argItems = ce.layoutItems()
 	case "use", "template show", "template customize":
 		argItems = ce.templateItems()

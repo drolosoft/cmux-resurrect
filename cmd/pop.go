@@ -171,20 +171,7 @@ func doRestore(name string) error {
 		return err
 	}
 
-	fmt.Fprintln(os.Stderr)
-	if result.WorkspacesClosed > 0 {
-		fmt.Fprintf(os.Stderr, "  %s\n", dimStyle.Render(fmt.Sprintf("Closed %d existing %s", result.WorkspacesClosed, unitName(result.WorkspacesClosed))))
-	}
-	fmt.Fprintf(os.Stderr, "  %s\n\n",
-		greenStyle.Render(fmt.Sprintf("✅ Restored %d/%d %s", result.WorkspacesOK, result.WorkspacesTotal, unitName(result.WorkspacesTotal))))
-	if len(result.Errors) > 0 {
-		fmt.Fprintf(os.Stderr, "%s\n", yellowStyle.Render("⚠️  Errors:"))
-		for _, e := range result.Errors {
-			fmt.Fprintf(os.Stderr, "  %s\n", dimStyle.Render("• "+e))
-		}
-		fmt.Fprintln(os.Stderr)
-	}
-	printRestoreWarnings(result.Warnings)
+	renderRestoreResult(os.Stderr, result)
 	return nil
 }
 
@@ -220,7 +207,7 @@ func doRestoreWorkspace(layoutName, workspaceTitle string) error {
 	fmt.Fprintf(os.Stderr, "  %s\n\n",
 		greenStyle.Render(fmt.Sprintf("✅ Restored %d/%d %s",
 			result.WorkspacesOK, result.WorkspacesTotal, unitName(result.WorkspacesTotal))))
-	printRestoreWarnings(result.Warnings)
+	renderRestoreWarnings(os.Stderr, result.Warnings)
 
 	// Focus the restored workspace so the user lands on it.
 	focusWorkspaceByTitle(cl, workspaceTitle)
